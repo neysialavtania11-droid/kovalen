@@ -1,0 +1,1709 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laboratorium Kovalen: Petualangan Struktur Lewis</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome untuk ikon game -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+        .font-game {
+            font-family: 'Fredoka One', cursive;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+        /* Animasi background */
+        @keyframes float {
+            0% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(180deg); }
+            100% { transform: translateY(0px) rotate(360deg); }
+        }
+        .floating-element {
+            position: absolute;
+            opacity: 0.15;
+            pointer-events: none;
+            z-index: 1;
+            animation: float 15s infinite ease-in-out;
+        }
+        /* Efek bersinar untuk elektron */
+        .electron-glow {
+            box-shadow: 0 0 10px #38bdf8, 0 0 20px #38bdf8;
+        }
+        .electron-shared-glow {
+            box-shadow: 0 0 10px #a855f7, 0 0 20px #a855f7;
+        }
+        .electron-solution-glow {
+            box-shadow: 0 0 12px #10b981, 0 0 24px #10b981;
+        }
+    </style>
+</head>
+<body class="relative min-h-screen flex flex-col justify-between overflow-y-auto">
+
+    <!-- Animasi Background Campuran Kimia -->
+    <div id="bg-animation-container" class="absolute inset-0 overflow-hidden pointer-events-none z-0"></div>
+
+    <!-- Audio Player -->
+    <audio id="bg-music" loop>
+        <source src="https://mp3tourl.com/audio/1780547976162-873818f7-e27b-47ab-b230-aa85a34bff61.mp3" type="audio/mp3">
+        Browser Anda tidak mendukung elemen audio.
+    </audio>
+
+    <!-- Header / Navigasi Atas -->
+    <header class="w-full bg-slate-900/80 backdrop-blur-md border-b border-slate-800 p-4 sticky top-0 z-30 flex flex-wrap justify-between items-center gap-4">
+        <div class="flex items-center gap-3">
+            <div class="bg-gradient-to-tr from-sky-500 to-indigo-600 p-2.5 rounded-xl shadow-lg shadow-indigo-500/30">
+                <i class="fa-solid fa-flask-vial text-2xl text-white"></i>
+            </div>
+            <div>
+                <h1 class="text-lg md:text-xl font-game text-transparent bg-clip-text bg-gradient-to-r from-sky-400 to-indigo-400 tracking-wide">
+                    LABORATORIUM KOVALEN
+                </h1>
+                <p class="text-xs text-slate-400">Petualangan Struktur Lewis</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <!-- Global Home Button -->
+            <button id="global-btn-home" onclick="goHome()" class="hidden bg-slate-800 hover:bg-slate-700 text-slate-300 p-2.5 rounded-lg border border-slate-700 transition duration-300" title="Kembali ke Menu Level">
+                <i class="fa-solid fa-house"></i>
+            </button>
+            
+            <!-- Global Pause Button -->
+            <button id="global-btn-pause" onclick="togglePause()" class="hidden bg-slate-800 hover:bg-slate-700 text-slate-300 p-2.5 rounded-lg border border-slate-700 transition duration-300" title="Jeda Eksperimen">
+                <i id="global-pause-icon" class="fa-solid fa-pause"></i>
+            </button>
+
+            <!-- Tombol Musik -->
+            <button id="btn-music" onclick="toggleMusic()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 p-2.5 rounded-lg border border-slate-700 transition duration-300" title="Aktifkan/Matikan Musik">
+                <i id="music-icon" class="fa-solid fa-volume-xmark w-5"></i>
+            </button>
+            
+            <!-- Info Pengguna Aktif -->
+            <div id="user-info-badge" class="hidden md:flex items-center gap-2 bg-slate-800 border border-slate-700 px-4 py-1.5 rounded-lg text-sm">
+                <span class="text-emerald-400 font-bold" id="badge-name">Pemain</span>
+                <span class="text-slate-500">|</span>
+                <span class="text-sky-400 font-semibold" id="badge-class">Kelas</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Konten Utama -->
+    <main class="flex-grow flex items-center justify-center p-4 z-10 w-full max-w-6xl mx-auto">
+        
+        <!-- ================= PANEL LOGIN ================= -->
+        <div id="screen-login" class="w-full max-w-md bg-slate-900/90 border border-slate-800 p-8 rounded-2xl shadow-2xl backdrop-blur-lg flex flex-col gap-6 transition duration-300">
+            <div class="text-center">
+                <div class="w-20 h-20 bg-gradient-to-tr from-sky-500 via-indigo-500 to-purple-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-xl shadow-indigo-500/20">
+                    <i class="fa-solid fa-atom text-4xl text-white animate-spin" style="animation-duration: 8s;"></i>
+                </div>
+                <h2 class="text-2xl font-game text-white">Selamat Datang, Peneliti Muda!</h2>
+                <p class="text-slate-400 text-sm mt-1">Masuk untuk memulai petualangan sains di laboratorium ikatan kovalen.</p>
+            </div>
+
+            <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-semibold text-slate-300 mb-1">Nama Peneliti</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-500">
+                            <i class="fa-solid fa-user"></i>
+                        </span>
+                        <input type="text" id="input-name" required placeholder="Masukkan nama Anda..." 
+                               class="w-full bg-slate-950 border border-slate-800 text-white rounded-xl py-3 pl-10 pr-4 focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500 transition duration-200">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-semibold text-slate-300 mb-1">Kelas Kimia</label>
+                    <div class="grid grid-cols-3 gap-3">
+                        <button type="button" onclick="selectClass('X')" id="btn-class-X" class="btn-class bg-slate-950 border border-slate-800 text-slate-400 hover:text-white hover:border-slate-600 py-3 rounded-xl font-bold transition duration-200">
+                            Kelas X
+                        </button>
+                        <button type="button" onclick="selectClass('XI')" id="btn-class-XI" class="btn-class bg-slate-950 border border-slate-800 text-slate-400 hover:text-white hover:border-slate-600 py-3 rounded-xl font-bold transition duration-200">
+                            Kelas XI
+                        </button>
+                        <button type="button" onclick="selectClass('XII')" id="btn-class-XII" class="btn-class bg-slate-950 border border-slate-800 text-slate-400 hover:text-white hover:border-slate-600 py-3 rounded-xl font-bold transition duration-200">
+                            Kelas XII
+                        </button>
+                    </div>
+                    <input type="hidden" id="selected-class" required>
+                </div>
+
+                <button type="submit" class="w-full bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-bold py-3.5 px-4 rounded-xl shadow-lg shadow-indigo-500/20 hover:shadow-indigo-500/30 transition duration-300 transform active:scale-[0.98]">
+                    Masuk ke Lab <i class="fa-solid fa-right-to-bracket ml-2"></i>
+                </button>
+            </form>
+        </div>
+
+        <!-- ================= PEMILIHAN LEVEL ================= -->
+        <div id="screen-levels" class="hidden w-full max-w-4xl bg-slate-900/95 border border-slate-800 p-6 md:p-8 rounded-2xl shadow-2xl backdrop-blur-lg flex flex-col gap-6 transition duration-300 animate-scale-up">
+            <div class="flex flex-col md:flex-row md:justify-between md:items-center gap-4 pb-4 border-b border-slate-800">
+                <div>
+                    <h2 class="text-2xl font-game text-white flex items-center gap-2">
+                        <i class="fa-solid fa-trophy text-amber-500"></i> Ruang Eksperimen
+                    </h2>
+                    <p class="text-slate-400 text-sm">Pilih tingkat kesulitan praktikum ikatan kovalen. Setiap level terdiri dari <strong>10 soal</strong>.</p>
+                </div>
+                <div class="bg-slate-800 border border-slate-700 px-4 py-2 rounded-xl flex items-center justify-between gap-4">
+                    <div class="text-left">
+                        <p class="text-xs text-slate-400 uppercase tracking-wider">Total Skor Kamu</p>
+                        <p class="text-xl font-game text-amber-400" id="total-score-display">0 XP</p>
+                    </div>
+                    <i class="fa-solid fa-star text-2xl text-amber-400 animate-pulse"></i>
+                </div>
+            </div>
+
+            <!-- Kartu Pilihan Level -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 my-4">
+                <!-- Level Mudah -->
+                <div class="bg-slate-950 border-2 border-emerald-500/20 hover:border-emerald-500/50 rounded-2xl p-5 flex flex-col justify-between transition-all duration-300 hover:transform hover:scale-[1.02] shadow-lg hover:shadow-emerald-500/10">
+                    <div>
+                        <div class="flex justify-between items-start mb-4">
+                            <span class="bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 px-3 py-1 rounded-full text-xs font-bold uppercase">Mudah</span>
+                            <i class="fa-solid fa-seedling text-emerald-500 text-2xl"></i>
+                        </div>
+                        <h3 class="text-xl font-game text-white mb-2">Kovalen Tunggal</h3>
+                        <p class="text-slate-400 text-sm leading-relaxed">Pahami pembentukan 1 pasang ikatan bersama antara dua atom non-logam. Terdiri dari 10 soal praktikum asyik.</p>
+                    </div>
+                    <button onclick="startLevel('mudah')" class="w-full mt-6 bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl shadow-lg shadow-emerald-600/20 transition duration-200">
+                        Mulai Praktikum <i class="fa-solid fa-flask-vial ml-1"></i>
+                    </button>
+                </div>
+
+                <!-- Level Sedang -->
+                <div class="bg-slate-950 border-2 border-sky-500/20 hover:border-sky-500/50 rounded-2xl p-5 flex flex-col justify-between transition-all duration-300 hover:transform hover:scale-[1.02] shadow-lg hover:shadow-sky-500/10">
+                    <div>
+                        <div class="flex justify-between items-start mb-4">
+                            <span class="bg-sky-500/10 text-sky-400 border border-sky-500/30 px-3 py-1 rounded-full text-xs font-bold uppercase">Sedang</span>
+                            <i class="fa-solid fa-fire text-sky-500 text-2xl"></i>
+                        </div>
+                        <h3 class="text-xl font-game text-white mb-2">Kovalen Rangkap</h3>
+                        <p class="text-slate-400 text-sm leading-relaxed">Tantangan membentuk 2 atau 3 pasang ikatan elektron bersama demi kestabilan. Terdiri dari 10 kasus senyawa rangkap.</p>
+                    </div>
+                    <button onclick="startLevel('sedang')" class="w-full mt-6 bg-sky-600 hover:bg-sky-500 text-white font-bold py-3 rounded-xl shadow-lg shadow-sky-600/20 transition duration-200">
+                        Mulai Praktikum <i class="fa-solid fa-flask-vial ml-1"></i>
+                    </button>
+                </div>
+
+                <!-- Level Sulit -->
+                <div class="bg-slate-950 border-2 border-purple-500/20 hover:border-purple-500/50 rounded-2xl p-5 flex flex-col justify-between transition-all duration-300 hover:transform hover:scale-[1.02] shadow-lg hover:shadow-purple-500/10">
+                    <div>
+                        <div class="flex justify-between items-start mb-4">
+                            <span class="bg-purple-500/10 text-purple-400 border border-purple-500/30 px-3 py-1 rounded-full text-xs font-bold uppercase">Sulit</span>
+                            <i class="fa-solid fa-brain text-purple-500 text-2xl"></i>
+                        </div>
+                        <h3 class="text-xl font-game text-white mb-2">Koordinasi & Kompleks</h3>
+                        <p class="text-slate-400 text-sm leading-relaxed">Uji pemahaman mendalam tentang ikatan di mana pasangan elektron disumbangkan dari satu pihak saja (10 soal koordinasi).</p>
+                    </div>
+                    <button onclick="startLevel('sulit')" class="w-full mt-6 bg-purple-600 hover:bg-purple-500 text-white font-bold py-3 rounded-xl shadow-lg shadow-purple-600/20 transition duration-200">
+                        Mulai Praktikum <i class="fa-solid fa-flask-vial ml-1"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Catatan Edukasi -->
+            <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-4 flex gap-3 items-start">
+                <i class="fa-solid fa-circle-info text-sky-400 text-lg mt-0.5"></i>
+                <p class="text-xs text-slate-400 leading-relaxed">
+                    <strong>Petunjuk Lab:</strong> Setiap level berisi <strong>10 soal</strong> yang harus kamu selesaikan secara berurutan. Hubungkan titik elektron terluar (Lewis) untuk mencapai kestabilan (duplet/oktet). Jika jawabanmu salah, game tetap berlanjut namun laboratorium akan memvisualisasikan kunci struktur ikatan kovalen yang tepat agar kamu langsung bisa memahaminya!
+                </p>
+            </div>
+        </div>
+
+        <!-- ================= PANEL PERMAINAN (GAMEPLAY) ================= -->
+        <div id="screen-gameplay" class="hidden w-full max-w-5xl bg-slate-900/95 border border-slate-800 rounded-2xl shadow-2xl backdrop-blur-lg flex flex-col md:flex-row transition duration-300 overflow-hidden">
+            
+            <!-- Area Interaksi (Kiri) -->
+            <div class="flex-grow p-4 md:p-6 flex flex-col gap-4 border-r border-slate-800">
+                <!-- Skor & Progres Sesi -->
+                <div class="flex justify-between items-center bg-slate-950/80 p-3 rounded-xl border border-slate-800">
+                    <span class="text-xs text-slate-400 font-bold uppercase tracking-widest flex items-center gap-2">
+                        <i class="fa-solid fa-vial-circle-check text-emerald-400"></i> Mode Eksperimen
+                    </span>
+                    <div class="flex items-center gap-4">
+                        <div class="text-right">
+                            <p class="text-[10px] text-slate-400 uppercase tracking-wider">Skor Sesi</p>
+                            <p class="text-base font-game text-yellow-400" id="current-score">0 XP</p>
+                        </div>
+                        <div class="text-right border-l border-slate-800 pl-4">
+                            <p class="text-[10px] text-slate-400 uppercase tracking-wider">Misi Praktikum</p>
+                            <p class="text-base font-game text-sky-400" id="mission-progress">1/10</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Petunjuk Soal Kimia -->
+                <div class="bg-gradient-to-r from-sky-950/40 to-indigo-950/40 border border-sky-800/40 p-4 rounded-xl text-left">
+                    <span class="bg-sky-500/20 text-sky-300 border border-sky-500/30 text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider" id="game-difficulty-badge">MUDAH</span>
+                    <h3 class="text-base font-bold text-white mt-1.5" id="question-prompt">Loading praktikum...</h3>
+                </div>
+
+                <!-- KANVAS VISUALISASI STRUKTUR LEWIS DAN IKATAN -->
+                <div class="bg-slate-950 rounded-xl border border-slate-800 p-4 relative overflow-hidden min-h-[350px] flex flex-col justify-between">
+                    <div class="flex justify-between items-center text-xs text-slate-500 z-10 mb-2">
+                        <span><i class="fa-solid fa-circle-info mr-1"></i> Hubungkan pasangan elektron valensi</span>
+                        <span id="formula-hint" class="font-bold text-indigo-400">Target Senyawa: H₂</span>
+                    </div>
+
+                    <!-- Area Kerja Atom & Elektron (Interaktif) -->
+                    <div id="lewis-workspace" class="flex-grow flex items-center justify-around relative min-h-[250px] w-full py-4">
+                        <!-- Atom dan Titik Lewis akan di-generate disini -->
+                    </div>
+
+                    <!-- Tombol Interaksi & Konfirmasi -->
+                    <div class="flex gap-3 justify-center mt-2 z-10">
+                        <button id="btn-reset-bond" onclick="resetCurrentPuzzle()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-5 py-2.5 rounded-xl font-bold text-sm transition duration-200">
+                            <i class="fa-solid fa-rotate-left mr-1"></i> Reset Ikatan
+                        </button>
+                        <button id="btn-submit-bond" onclick="submitAnswer()" class="bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white px-8 py-2.5 rounded-xl font-bold text-sm shadow-lg shadow-indigo-500/20 transition duration-200">
+                            Reaksikan Atom! <i class="fa-solid fa-bolt ml-1"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panel Informasi Senyawa, Penjelasan & Edukasi (Kanan) -->
+            <div class="w-full md:w-80 bg-slate-950/60 p-4 md:p-6 flex flex-col justify-between gap-6">
+                <!-- Deskripsi Teori Lewis Singkat -->
+                <div>
+                    <h3 class="text-sm font-bold uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-1.5">
+                        <i class="fa-solid fa-circle-question text-sky-400"></i> Panduan Reaksi
+                    </h3>
+                    <div id="lewis-theory-box" class="space-y-3 text-xs text-slate-400 leading-relaxed bg-slate-900/60 p-3.5 rounded-xl border border-slate-800 text-left">
+                        <p>💡 Hubungkan elektron terluar atom untuk membentuk <strong>Pasangan Elektron Ikatan (PEI)</strong>.</p>
+                    </div>
+                </div>
+
+                <!-- Kotak Informasi Hasil Reaksi -->
+                <div id="compound-info-box" class="hidden flex-grow flex flex-col justify-center gap-3 bg-slate-900 border border-slate-800 p-4 rounded-xl mt-2 animate-fade-in text-left">
+                    <h4 class="text-xs font-bold text-emerald-400 uppercase tracking-widest flex items-center gap-1.5">
+                        <i class="fa-solid fa-check-double"></i> Senyawa Berhasil Terbentuk
+                    </h4>
+                    <div class="border-b border-slate-800 pb-2">
+                        <h3 class="text-lg font-game text-white" id="info-compound-name">Air (H₂O)</h3>
+                        <p class="text-xs text-slate-500 font-mono" id="info-compound-formula">Formula: H₂O</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-slate-400 font-semibold mb-1">Tipe Ikatan:</p>
+                        <p class="text-xs text-indigo-300" id="info-bond-type">2 Ikatan Kovalen Tunggal</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-slate-400 font-semibold mb-1">Manfaat Kehidupan:</p>
+                        <p class="text-xs text-slate-300 leading-relaxed bg-slate-950 p-2.5 rounded-lg border border-slate-800" id="info-compound-benefit">
+                            Penting sebagai media pelarut dan konsumsi harian.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Bagian Bawah Panel -->
+                <div class="pt-4 border-t border-slate-800/80">
+                    <div class="flex items-center gap-3 bg-slate-900 p-3 rounded-xl border border-slate-800">
+                        <div class="w-10 h-10 rounded-lg bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20">
+                            <i class="fa-solid fa-user-tie text-emerald-400"></i>
+                        </div>
+                        <div class="text-left text-xs">
+                            <p class="font-bold text-white" id="panel-user-name">Asisten Lab</p>
+                            <p class="text-slate-500" id="panel-user-class">Kelas X</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= MODAL PAUSE ================= -->
+        <div id="modal-pause" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-md">
+            <div class="bg-slate-900 border border-slate-800 p-8 rounded-2xl max-w-sm w-full text-center flex flex-col gap-6 shadow-2xl">
+                <div>
+                    <i class="fa-solid fa-circle-pause text-5xl text-sky-400 animate-pulse mb-3"></i>
+                    <h3 class="text-2xl font-game text-white">Laboratorium Dijeda</h3>
+                    <p class="text-slate-400 text-sm mt-1">Eksperimen sedang dalam mode istirahat.</p>
+                </div>
+                <div class="flex flex-col gap-3">
+                    <button onclick="togglePause()" class="w-full bg-sky-600 hover:bg-sky-500 text-white font-bold py-3 rounded-xl transition duration-200">
+                        Lanjutkan Eksperimen <i class="fa-solid fa-play ml-1"></i>
+                    </button>
+                    <button onclick="goHome()" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-3 rounded-xl transition duration-200">
+                        Kembali ke Menu Utama <i class="fa-solid fa-home ml-1"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= SCREEN SKOR AKHIR / LEVEL COMPLETED ================= -->
+        <div id="screen-summary" class="hidden w-full max-w-xl bg-slate-900/95 border border-slate-800 p-8 rounded-2xl shadow-2xl backdrop-blur-lg flex flex-col gap-6 text-center transition duration-300">
+            <div>
+                <div class="w-20 h-20 bg-gradient-to-tr from-amber-400 to-orange-500 rounded-full flex items-center justify-center mx-auto mb-4 shadow-xl shadow-orange-500/20">
+                    <i class="fa-solid fa-graduation-cap text-4xl text-slate-900"></i>
+                </div>
+                <h2 class="text-3xl font-game text-white">Laporan Eksperimen Selesai!</h2>
+                <p class="text-slate-400 text-sm mt-1">Kamu telah menyelesaikan seluruh 10 soal praktikum di level ini.</p>
+            </div>
+
+            <!-- Kartu Laporan Praktikum -->
+            <div class="bg-slate-950 border border-slate-800 p-6 rounded-2xl text-left space-y-4">
+                <h3 class="text-xs font-bold text-indigo-400 uppercase tracking-widest border-b border-slate-800 pb-2">Hasil Sertifikasi Peneliti</h3>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <p class="text-[10px] text-slate-500 uppercase">Nama Peneliti</p>
+                        <p class="text-sm font-bold text-white" id="summary-name">-</p>
+                    </div>
+                    <div>
+                        <p class="text-[10px] text-slate-500 uppercase">Kelas</p>
+                        <p class="text-sm font-bold text-white" id="summary-class">-</p>
+                    </div>
+                    <div>
+                        <p class="text-[10px] text-slate-500 uppercase">Kesulitan Level</p>
+                        <p class="text-sm font-bold text-sky-400" id="summary-level">-</p>
+                    </div>
+                    <div>
+                        <p class="text-[10px] text-slate-500 uppercase">Skor diperoleh</p>
+                        <p class="text-sm font-bold text-amber-400" id="summary-score">-</p>
+                    </div>
+                </div>
+                <div class="pt-3 border-t border-slate-800/60 text-xs text-slate-400">
+                    <p id="summary-evaluation-text">Evaluasi asisten lab: Hasil analisis luar biasa mengenai kestabilan molekul kovalen!</p>
+                </div>
+            </div>
+
+            <div class="flex gap-4">
+                <button onclick="goHome()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-3.5 px-4 rounded-xl border border-slate-700 transition duration-200">
+                    Menu Utama <i class="fa-solid fa-home ml-1"></i>
+                </button>
+                <button onclick="restartCurrentLevel()" class="flex-1 bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-bold py-3.5 px-4 rounded-xl shadow-lg shadow-indigo-500/20 transition duration-200">
+                    Main Lagi <i class="fa-solid fa-rotate-right ml-1"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- ================= NOTIFIKASI MODAL (MESSAGES) ================= -->
+        <div id="modal-notif" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-sm">
+            <div id="notif-card" class="bg-slate-900 border-2 border-emerald-500/30 p-6 rounded-2xl max-w-md w-full text-center flex flex-col gap-4 shadow-2xl">
+                <div id="notif-icon-container" class="w-14 h-14 bg-emerald-500/10 rounded-full flex items-center justify-center mx-auto border border-emerald-500/20">
+                    <i id="notif-icon" class="fa-solid fa-circle-check text-3xl text-emerald-400"></i>
+                </div>
+                <div>
+                    <h3 id="notif-title" class="text-xl font-game text-white">Reaksi Berhasil!</h3>
+                    <p id="notif-message" class="text-slate-300 text-sm mt-1.5 leading-relaxed">Senyawa kovalen telah terbentuk dengan stabil sesuai kaidah oktet.</p>
+                </div>
+                <div id="notif-compound-details" class="hidden bg-slate-950 border border-slate-800 p-4 rounded-xl text-left text-xs space-y-2">
+                    <p class="font-bold text-indigo-400" id="notif-comp-name">Air (H₂O)</p>
+                    <p class="text-slate-400 leading-relaxed" id="notif-comp-benefit">Bermanfaat sebagai media pelarut cairan tubuh dalam metabolisme.</p>
+                </div>
+                <button onclick="closeNotif()" id="notif-action-btn" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl transition duration-200">
+                    Lanjutkan Misi <i class="fa-solid fa-arrow-right ml-1"></i>
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="w-full text-center py-4 bg-slate-950 border-t border-slate-900 text-[11px] text-slate-500 z-10">
+        &copy; 2026 Laboratorium Kovalen Petualangan Kimia. Menggunakan metode visualisasi struktur titik Lewis interaktif.
+    </footer>
+
+    <!-- LOGIK GAME / JAVASCRIPT -->
+    <script>
+        // --- DATASET 10 SOAL PER LEVEL (TOTAL 30 SOAL) ---
+        // Jumlah elektron valensi diverifikasi ketat (H: 1, C: 4, Si: 4, N: 5, O: 6, S: 6, F/Cl/Br/I: 7)
+        const gamePuzzles = {
+            mudah: [
+                {
+                    id: 'h2',
+                    formula: 'H₂',
+                    fullName: 'Gas Hidrogen',
+                    bondType: 'Ikatan Kovalen Tunggal',
+                    prompt: 'Hubungkan 2 atom Hidrogen (H) yang masing-masing memiliki 1 elektron valensi untuk mencapai kestabilan duplet (2 elektron).',
+                    benefit: 'Digunakan sebagai bahan bakar roket cair dan bahan sintesis amonia untuk industri pupuk.',
+                    theory: '💡 <strong>Duplet Hidrogen:</strong> Hidrogen hanya membutuhkan 1 pasangan elektron bersama (2 elektron total) agar stabil seperti helium.',
+                    atoms: [
+                        { id: 'A', name: 'H', x: 25, y: 50, valency: 1, electrons: [{ id: 'e1', angle: 0 }] },
+                        { id: 'B', name: 'H', x: 75, y: 50, valency: 1, electrons: [{ id: 'e2', angle: 180 }] }
+                    ],
+                    targetPairs: [['A-e1', 'B-e2']]
+                },
+                {
+                    id: 'hcl',
+                    formula: 'HCl',
+                    fullName: 'Asam Klorida',
+                    bondType: 'Ikatan Kovalen Tunggal',
+                    prompt: 'Hubungkan atom Hidrogen (H, valensi 1) yang butuh 1 elektron dengan atom Klorin (Cl, valensi 7) yang butuh 1 elektron untuk stabil.',
+                    benefit: 'Ditemukan sebagai asam lambung tubuh manusia yang membantu proses pembasmian kuman penyakit pada makanan.',
+                    theory: '💡 <strong>Asam Lambung:</strong> Kombinasi kovalen tunggal H (1 elektron terluar) dan Cl (7 elektron terluar).',
+                    atoms: [
+                        { id: 'A', name: 'H', x: 25, y: 50, valency: 1, electrons: [{ id: 'e1', angle: 0 }] },
+                        { id: 'B', name: 'Cl', x: 75, y: 50, valency: 7, electrons: [
+                            { id: 'e2', angle: 180 },
+                            { id: 'e3', angle: 0 }, { id: 'e4', angle: 90 }, { id: 'e5', angle: 90 },
+                            { id: 'e6', angle: 270 }, { id: 'e7', angle: 270 }, { id: 'e8', angle: 0 }
+                        ] }
+                    ],
+                    targetPairs: [['A-e1', 'B-e2']]
+                },
+                {
+                    id: 'cl2',
+                    formula: 'Cl₂',
+                    fullName: 'Gas Klorin',
+                    bondType: 'Ikatan Kovalen Tunggal',
+                    prompt: 'Hubungkan dua atom Klorin (Cl, valensi 7) yang masing-masing membutuhkan 1 elektron valensi untuk berikatan tunggal.',
+                    benefit: 'Zat pembasmi bakteri (desinfektan) pada instalasi pengolahan air bersih dan kolam renang.',
+                    theory: '💡 <strong>Klorin:</strong> Membagi sepasang elektron agar kedua atom Cl mencapai status oktet penuh (8 elektron).',
+                    atoms: [
+                        { id: 'A', name: 'Cl', x: 25, y: 50, valency: 7, electrons: [
+                            { id: 'e1', angle: 0 },
+                            { id: 'e3', angle: 90 }, { id: 'e4', angle: 90 }, { id: 'e5', angle: 180 },
+                            { id: 'e6', angle: 180 }, { id: 'e7', angle: 270 }, { id: 'e8', angle: 270 }
+                        ] },
+                        { id: 'B', name: 'Cl', x: 75, y: 50, valency: 7, electrons: [
+                            { id: 'e2', angle: 180 },
+                            { id: 'e9', angle: 90 }, { id: 'e10', angle: 90 }, { id: 'e11', angle: 0 },
+                            { id: 'e12', angle: 0 }, { id: 'e13', angle: 270 }, { id: 'e14', angle: 270 }
+                        ] }
+                    ],
+                    targetPairs: [['A-e1', 'B-e2']]
+                },
+                {
+                    id: 'f2',
+                    formula: 'F₂',
+                    fullName: 'Gas Fluorin',
+                    bondType: 'Ikatan Kovalen Tunggal',
+                    prompt: 'Hubungkan dua atom Fluorin (F, valensi 7) yang masing-masing memiliki 7 elektron terluar untuk mendapatkan kestabilan.',
+                    benefit: 'Zat aktif pembuat senyawa fluorida yang dicampurkan ke dalam pasta gigi untuk memperkuat email gigi.',
+                    theory: '💡 <strong>Fluorin:</strong> Unsur paling elektronegatif, cukup membagi 1 pasang elektron ikatan tunggal.',
+                    atoms: [
+                        { id: 'A', name: 'F', x: 25, y: 50, valency: 7, electrons: [
+                            { id: 'e1', angle: 0 },
+                            { id: 'e3', angle: 90 }, { id: 'e4', angle: 90 }, { id: 'e5', angle: 180 },
+                            { id: 'e6', angle: 180 }, { id: 'e7', angle: 270 }, { id: 'e8', angle: 270 }
+                        ] },
+                        { id: 'B', name: 'F', x: 75, y: 50, valency: 7, electrons: [
+                            { id: 'e2', angle: 180 },
+                            { id: 'e9', angle: 90 }, { id: 'e10', angle: 90 }, { id: 'e11', angle: 0 },
+                            { id: 'e12', angle: 0 }, { id: 'e13', angle: 270 }, { id: 'e14', angle: 270 }
+                        ] }
+                    ],
+                    targetPairs: [['A-e1', 'B-e2']]
+                },
+                {
+                    id: 'br2',
+                    formula: 'Br₂',
+                    fullName: 'Cairan Bromin',
+                    bondType: 'Ikatan Kovalen Tunggal',
+                    prompt: 'Hubungkan dua atom Bromin (Br, valensi 7) yang memiliki 7 elektron valensi untuk membentuk kovalen tunggal Br₂.',
+                    benefit: 'Bahan baku pembuatan senyawa tahan api (fire retardant) untuk berbagai peralatan elektronik konsumen.',
+                    theory: '💡 <strong>Bromin:</strong> Anggota halogen berwujud cair pada suhu kamar, butuh 1 ikatan tunggal saja.',
+                    atoms: [
+                        { id: 'A', name: 'Br', x: 25, y: 50, valency: 7, electrons: [
+                            { id: 'e1', angle: 0 },
+                            { id: 'e3', angle: 90 }, { id: 'e4', angle: 90 }, { id: 'e5', angle: 180 },
+                            { id: 'e6', angle: 180 }, { id: 'e7', angle: 270 }, { id: 'e8', angle: 270 }
+                        ] },
+                        { id: 'B', name: 'Br', x: 75, y: 50, valency: 7, electrons: [
+                            { id: 'e2', angle: 180 },
+                            { id: 'e9', angle: 90 }, { id: 'e10', angle: 90 }, { id: 'e11', angle: 0 },
+                            { id: 'e12', angle: 0 }, { id: 'e13', angle: 270 }, { id: 'e14', angle: 270 }
+                        ] }
+                    ],
+                    targetPairs: [['A-e1', 'B-e2']]
+                },
+                {
+                    id: 'hf',
+                    formula: 'HF',
+                    fullName: 'Asam Fluorida',
+                    bondType: 'Ikatan Kovalen Tunggal',
+                    prompt: 'Pasangkan elektron H (valensi 1) yang butuh duplet dengan elektron F (valensi 7) yang butuh oktet.',
+                    benefit: 'Zat etsa kaca khusus untuk mengukir pola dekoratif cantik pada kaca atau cermin komersial.',
+                    theory: '💡 <strong>Asam Fluorida:</strong> Ikatan kovalen tunggal yang bersifat sangat polar karena perbedaan elektronegativitas tinggi.',
+                    atoms: [
+                        { id: 'A', name: 'H', x: 25, y: 50, valency: 1, electrons: [{ id: 'e1', angle: 0 }] },
+                        { id: 'B', name: 'F', x: 75, y: 50, valency: 7, electrons: [
+                            { id: 'e2', angle: 180 },
+                            { id: 'e3', angle: 0 }, { id: 'e4', angle: 90 }, { id: 'e5', angle: 90 },
+                            { id: 'e6', angle: 270 }, { id: 'e7', angle: 270 }, { id: 'e8', angle: 0 }
+                        ] }
+                    ],
+                    targetPairs: [['A-e1', 'B-e2']]
+                },
+                {
+                    id: 'hi',
+                    formula: 'HI',
+                    fullName: 'Asam Iodida',
+                    bondType: 'Ikatan Kovalen Tunggal',
+                    prompt: 'Hubungkan atom H (valensi 1) dengan atom I (valensi 7) untuk kestabilan molekul.',
+                    benefit: 'Agen reduktor kuat dalam sintesis kimia industri organik dan obat-obatan.',
+                    theory: '💡 <strong>Asam Iodida:</strong> Jari-jari atom I yang besar membuat ikatan tunggal ini mudah melepas ion hidrogen.',
+                    atoms: [
+                        { id: 'A', name: 'H', x: 25, y: 50, valency: 1, electrons: [{ id: 'e1', angle: 0 }] },
+                        { id: 'B', name: 'I', x: 75, y: 50, valency: 7, electrons: [
+                            { id: 'e2', angle: 180 },
+                            { id: 'e3', angle: 90 }, { id: 'e4', angle: 90 }, { id: 'e5', angle: 0 },
+                            { id: 'e6', angle: 0 }, { id: 'e7', angle: 270 }, { id: 'e8', angle: 270 }
+                        ] }
+                    ],
+                    targetPairs: [['A-e1', 'B-e2']]
+                },
+                {
+                    id: 'h2o',
+                    formula: 'H₂O',
+                    fullName: 'Air',
+                    bondType: 'Ikatan Kovalen Tunggal',
+                    prompt: 'Hubungkan 2 atom Hidrogen (H, valensi 1) yang butuh duplet dengan 1 atom Oksigen (O, valensi 6) di tengah agar stabil.',
+                    benefit: 'Pelarut universal kehidupan, pembersih alami, dan komponen utama penyusun cairan sel tubuh kita.',
+                    theory: '💡 <strong>Air:</strong> Oksigen di tengah berikatan kovalen tunggal dengan 2 atom Hidrogen yang mengapitnya.',
+                    atoms: [
+                        { id: 'A', name: 'H', x: 18, y: 50, valency: 1, electrons: [{ id: 'e1', angle: 0 }] },
+                        { id: 'B', name: 'O', x: 50, y: 50, valency: 6, electrons: [
+                            { id: 'e2', angle: 180 }, { id: 'e3', angle: 0 },
+                            { id: 'e4', angle: 90 }, { id: 'e5', angle: 90 },
+                            { id: 'e6', angle: 270 }, { id: 'e7', angle: 270 }
+                        ] },
+                        { id: 'C', name: 'H', x: 82, y: 50, valency: 1, electrons: [{ id: 'e8', angle: 180 }] }
+                    ],
+                    targetPairs: [['A-e1', 'B-e2'], ['B-e3', 'C-e8']]
+                },
+                {
+                    id: 'h2s',
+                    formula: 'H₂S',
+                    fullName: 'Asam Sulfida',
+                    bondType: 'Ikatan Kovalen Tunggal',
+                    prompt: 'Pasangkan 2 atom Hidrogen (valensi 1) dengan atom Sulfur (S, valensi 6) yang memiliki 6 elektron valensi.',
+                    benefit: 'Digunakan dalam laboratorium riset analisis kualitatif untuk mengendapkan kation logam berat.',
+                    theory: '💡 <strong>Sulfida:</strong> Gas berbau telur busuk, berstruktur molekul bengkok mirip air.',
+                    atoms: [
+                        { id: 'A', name: 'H', x: 18, y: 50, valency: 1, electrons: [{ id: 'e1', angle: 0 }] },
+                        { id: 'B', name: 'S', x: 50, y: 50, valency: 6, electrons: [
+                            { id: 'e2', angle: 180 }, { id: 'e3', angle: 0 },
+                            { id: 'e4', angle: 90 }, { id: 'e5', angle: 90 },
+                            { id: 'e6', angle: 270 }, { id: 'e7', angle: 270 }
+                        ] },
+                        { id: 'C', name: 'H', x: 82, y: 50, valency: 1, electrons: [{ id: 'e8', angle: 180 }] }
+                    ],
+                    targetPairs: [['A-e1', 'B-e2'], ['B-e3', 'C-e8']]
+                },
+                {
+                    id: 'of2',
+                    formula: 'OF₂',
+                    fullName: 'Oksigen Difluorida',
+                    bondType: 'Ikatan Kovalen Tunggal',
+                    prompt: 'Hubungkan 2 atom Fluorin (F, valensi 7) yang butuh 1 elektron dengan 1 atom Oksigen (O, valensi 6) di tengah.',
+                    benefit: 'Digunakan dalam penelitian teknologi bahan bakar pendorong roket berenergi sangat tinggi.',
+                    theory: '💡 <strong>Oksigen Difluorida:</strong> Di sini Oksigen memiliki muatan formal positif karena Fluorin lebih elektronegatif.',
+                    atoms: [
+                        { id: 'A', name: 'F', x: 18, y: 50, valency: 7, electrons: [
+                            { id: 'e1', angle: 0 },
+                            { id: 'e4', angle: 90 }, { id: 'e5', angle: 90 }, { id: 'e6', angle: 180 },
+                            { id: 'e7', angle: 180 }, { id: 'e8', angle: 270 }, { id: 'e9', angle: 270 }
+                        ] },
+                        { id: 'B', name: 'O', x: 50, y: 50, valency: 6, electrons: [
+                            { id: 'e2', angle: 180 }, { id: 'e3', angle: 0 },
+                            { id: 'e10', angle: 90 }, { id: 'e11', angle: 270 },
+                            { id: 'e12', angle: 90 }, { id: 'e13', angle: 270 }
+                        ] },
+                        { id: 'C', name: 'F', x: 82, y: 50, valency: 7, electrons: [
+                            { id: 'e14', angle: 180 },
+                            { id: 'e15', angle: 90 }, { id: 'e16', angle: 90 }, { id: 'e17', angle: 0 },
+                            { id: 'e18', angle: 0 }, { id: 'e19', angle: 270 }, { id: 'e20', angle: 270 }
+                        ] }
+                    ],
+                    targetPairs: [['A-e1', 'B-e2'], ['B-e3', 'C-e14']]
+                }
+            ],
+            sedang: [
+                {
+                    id: 'o2',
+                    formula: 'O₂',
+                    fullName: 'Gas Oksigen',
+                    bondType: 'Ikatan Kovalen Rangkap Dua',
+                    prompt: 'Hubungkan dua atom Oksigen (O, valensi 6) yang masing-masing memiliki 6 elektron valensi untuk membentuk ikatan rangkap dua.',
+                    benefit: 'Gas esensial respirasi sel makhluk hidup di bumi dan penunjang metabolisme energi seluler.',
+                    theory: '💡 <strong>Oksigen:</strong> Terjadi pembagian 2 pasang elektron (4 elektron ikatan) agar keduanya oktet.',
+                    atoms: [
+                        { id: 'A', name: 'O', x: 25, y: 50, valency: 6, electrons: [
+                            { id: 'e1', angle: 30 }, { id: 'e2', angle: -30 },
+                            { id: 'e3', angle: 120 }, { id: 'e4', angle: 120 }, { id: 'e5', angle: 240 }, { id: 'e6', angle: 240 }
+                        ] },
+                        { id: 'B', name: 'O', x: 75, y: 50, valency: 6, electrons: [
+                            { id: 'e7', angle: 150 }, { id: 'e8', angle: -150 },
+                            { id: 'e9', angle: 60 }, { id: 'e10', angle: 60 }, { id: 'e11', angle: 300 }, { id: 'e12', angle: 300 }
+                        ] }
+                    ],
+                    targetPairs: [['A-e1', 'B-e7'], ['A-e2', 'B-e8']]
+                },
+                {
+                    id: 'co2',
+                    formula: 'CO₂',
+                    fullName: 'Karbon Dioksida',
+                    bondType: 'Ikatan Kovalen Rangkap Dua',
+                    prompt: 'Hubungkan atom C (valensi 4) dengan 2 atom O (valensi 6) di sampingnya (membentuk dua ikatan rangkap dua).',
+                    benefit: 'Bahan dasar proses fotosintesis tumbuhan dan dimanfaatkan sebagai gas pengisi alat pemadam api.',
+                    theory: '💡 <strong>CO₂:</strong> Karbon di tengah membagi masing-masing 2 pasang elektron dengan Oksigen kiri dan kanan.',
+                    atoms: [
+                        { id: 'A', name: 'O', x: 18, y: 50, valency: 6, electrons: [
+                            { id: 'e1', angle: 20 }, { id: 'e2', angle: -20 },
+                            { id: 'e3', angle: 120 }, { id: 'e4', angle: 120 }, { id: 'e5', angle: 240 }, { id: 'e6', angle: 240 }
+                        ] },
+                        { id: 'B', name: 'C', x: 50, y: 50, valency: 4, electrons: [
+                            { id: 'e7', angle: 160 }, { id: 'e8', angle: -160 },
+                            { id: 'e9', angle: 20 }, { id: 'e10', angle: -20 }
+                        ] },
+                        { id: 'C', name: 'O', x: 82, y: 50, valency: 6, electrons: [
+                            { id: 'e11', angle: 160 }, { id: 'e12', angle: -160 },
+                            { id: 'e13', angle: 60 }, { id: 'e14', angle: 60 }, { id: 'e15', angle: 300 }, { id: 'e16', angle: 300 }
+                        ] }
+                    ],
+                    targetPairs: [['A-e1', 'B-e7'], ['A-e2', 'B-e8'], ['B-e9', 'C-e11'], ['B-e10', 'C-e12']]
+                },
+                {
+                    id: 'cs2',
+                    formula: 'CS₂',
+                    fullName: 'Karbon Disulfida',
+                    bondType: 'Ikatan Kovalen Rangkap Dua',
+                    prompt: 'Hubungkan atom C (valensi 4) dengan 2 atom S (valensi 6) untuk membentuk ikatan rangkap dua serupa CO₂.',
+                    benefit: 'Zat pelarut industri untuk pembuatan serat selulosa viskosa (rayon) serta resin sintetis.',
+                    theory: '💡 <strong>Analog Karbon:</strong> Karena S se-golongan dengan O, pola ikatan Lewis CS₂ persis sama dengan CO₂.',
+                    atoms: [
+                        { id: 'A', name: 'S', x: 18, y: 50, valency: 6, electrons: [
+                            { id: 'e1', angle: 20 }, { id: 'e2', angle: -20 },
+                            { id: 'e3', angle: 120 }, { id: 'e4', angle: 120 }, { id: 'e5', angle: 240 }, { id: 'e6', angle: 240 }
+                        ] },
+                        { id: 'B', name: 'C', x: 50, y: 50, valency: 4, electrons: [
+                            { id: 'e7', angle: 160 }, { id: 'e8', angle: -160 },
+                            { id: 'e9', angle: 20 }, { id: 'e10', angle: -20 }
+                        ] },
+                        { id: 'C', name: 'S', x: 82, y: 50, valency: 6, electrons: [
+                            { id: 'e11', angle: 160 }, { id: 'e12', angle: -160 },
+                            { id: 'e13', angle: 60 }, { id: 'e14', angle: 60 }, { id: 'e15', angle: 300 }, { id: 'e16', angle: 300 }
+                        ] }
+                    ],
+                    targetPairs: [['A-e1', 'B-e7'], ['A-e2', 'B-e8'], ['B-e9', 'C-e11'], ['B-e10', 'C-e12']]
+                },
+                {
+                    id: 'sio2',
+                    formula: 'SiO₂',
+                    fullName: 'Silikon Dioksida',
+                    bondType: 'Ikatan Kovalen Rangkap Dua',
+                    prompt: 'Hubungkan atom Silikon (Si, valensi 4) dengan 2 atom Oksigen (O, valensi 6) di sampingnya.',
+                    benefit: 'Komponen utama pembuat pasir kuarsa, gelas kaca jendela, dan bahan mikrocip semikonduktor.',
+                    theory: '💡 <strong>Silikon Dioksida:</strong> Memiliki kemiripan periodik dengan CO₂ karena Si juga berada pada Golongan IVA.',
+                    atoms: [
+                        { id: 'A', name: 'O', x: 18, y: 50, valency: 6, electrons: [
+                            { id: 'e1', angle: 20 }, { id: 'e2', angle: -20 },
+                            { id: 'e3', angle: 120 }, { id: 'e4', angle: 120 }, { id: 'e5', angle: 240 }, { id: 'e6', angle: 240 }
+                        ] },
+                        { id: 'B', name: 'Si', x: 50, y: 50, valency: 4, electrons: [
+                            { id: 'e7', angle: 160 }, { id: 'e8', angle: -160 },
+                            { id: 'e9', angle: 20 }, { id: 'e10', angle: -20 }
+                        ] },
+                        { id: 'C', name: 'O', x: 82, y: 50, valency: 6, electrons: [
+                            { id: 'e11', angle: 160 }, { id: 'e12', angle: -160 },
+                            { id: 'e13', angle: 60 }, { id: 'e14', angle: 60 }, { id: 'e15', angle: 300 }, { id: 'e16', angle: 300 }
+                        ] }
+                    ],
+                    targetPairs: [['A-e1', 'B-e7'], ['A-e2', 'B-e8'], ['B-e9', 'C-e11'], ['B-e10', 'C-e12']]
+                },
+                {
+                    id: 's2',
+                    formula: 'S₂',
+                    fullName: 'Diatomik Sulfur',
+                    bondType: 'Ikatan Kovalen Rangkap Dua',
+                    prompt: 'Hubungkan 2 atom Sulfur (S, valensi 6) yang masing-masing memiliki 6 elektron valensi seperti gas Oksigen.',
+                    benefit: 'Zat intermediet penting dalam reaksi vulkanisasi karet ban di suhu industri tinggi.',
+                    theory: '💡 <strong>Sulfur Diatomik:</strong> Gas stabil pada suhu tinggi yang secara konfigurasi mirip gas O₂.',
+                    atoms: [
+                        { id: 'A', name: 'S', x: 25, y: 50, valency: 6, electrons: [
+                            { id: 'e1', angle: 30 }, { id: 'e2', angle: -30 },
+                            { id: 'e3', angle: 120 }, { id: 'e4', angle: 120 }, { id: 'e5', angle: 240 }, { id: 'e6', angle: 240 }
+                        ] },
+                        { id: 'B', name: 'S', x: 75, y: 50, valency: 6, electrons: [
+                            { id: 'e7', angle: 150 }, { id: 'e8', angle: -150 },
+                            { id: 'e9', angle: 60 }, { id: 'e10', angle: 60 }, { id: 'e11', angle: 300 }, { id: 'e12', angle: 300 }
+                        ] }
+                    ],
+                    targetPairs: [['A-e1', 'B-e7'], ['A-e2', 'B-e8']]
+                },
+                {
+                    id: 'h2co',
+                    formula: 'H₂CO',
+                    fullName: 'Formaldehida (Metanal)',
+                    bondType: 'Ikatan Kovalen Campuran',
+                    prompt: 'Hubungkan C (valensi 4) dengan O (valensi 6) membentuk rangkap dua, dan C dengan 2 atom H (valensi 1) masing-masing tunggal.',
+                    benefit: 'Bahan baku pembuatan resin polimer industri otomotif dan pengawet spesimen biologi.',
+                    theory: '💡 <strong>Formaldehida:</strong> Menggabungkan 1 ikatan rangkap dua (C=O) dan 2 ikatan tunggal (C-H).',
+                    atoms: [
+                        { id: 'A', name: 'H', x: 18, y: 25, valency: 1, electrons: [{ id: 'e1', angle: 45 }] },
+                        { id: 'B', name: 'H', x: 18, y: 75, valency: 1, electrons: [{ id: 'e2', angle: -45 }] },
+                        { id: 'C', name: 'C', x: 45, y: 50, valency: 4, electrons: [
+                            { id: 'e3', angle: 225 }, { id: 'e4', angle: 135 },
+                            { id: 'e5', angle: 20 }, { id: 'e6', angle: -20 }
+                        ] },
+                        { id: 'D', name: 'O', x: 80, y: 50, valency: 6, electrons: [
+                            { id: 'e7', angle: 160 }, { id: 'e8', angle: -160 },
+                            { id: 'e9', angle: 90 }, { id: 'e10', angle: 90 }, { id: 'e11', angle: 270 }, { id: 'e12', angle: 270 }
+                        ] }
+                    ],
+                    targetPairs: [['A-e1', 'C-e3'], ['B-e2', 'C-e4'], ['C-e5', 'D-e7'], ['C-e6', 'D-e8']]
+                },
+                {
+                    id: 'c2h2',
+                    formula: 'C₂H₂',
+                    fullName: 'Asetilena (Gas Karbit)',
+                    bondType: 'Ikatan Kovalen Rangkap Tiga',
+                    prompt: 'Hubungkan C dengan C (rangkap tiga) and masing-masing C ke H (tunggal).',
+                    benefit: 'Digunakan sebagai gas bahan bakar dalam pengelasan logam karena menghasilkan nyala api bersuhu ekstrim.',
+                    theory: '💡 <strong>Asetilena:</strong> Struktur linier dengan ikatan rangkap tiga terkuat di antara karbon-karbon.',
+                    atoms: [
+                        { id: 'A', name: 'H', x: 15, y: 50, valency: 1, electrons: [{ id: 'e1', angle: 0 }] },
+                        { id: 'B', name: 'C', x: 38, y: 50, valency: 4, electrons: [
+                            { id: 'e2', angle: 180 },
+                            { id: 'e3', angle: 30 }, { id: 'e4', angle: 0 }, { id: 'e5', angle: -30 }
+                        ] },
+                        { id: 'C', name: 'C', x: 62, y: 50, valency: 4, electrons: [
+                            { id: 'e6', angle: 0 },
+                            { id: 'e7', angle: 150 }, { id: 'e8', angle: 180 }, { id: 'e9', angle: -150 }
+                        ] },
+                        { id: 'D', name: 'H', x: 85, y: 50, valency: 1, electrons: [{ id: 'e10', angle: 180 }] }
+                    ],
+                    targetPairs: [['A-e1', 'B-e2'], ['B-e3', 'C-e7'], ['B-e4', 'C-e8'], ['B-e5', 'C-e9'], ['C-e6', 'D-e10']]
+                },
+                {
+                    id: 'hcn',
+                    formula: 'HCN',
+                    fullName: 'Asam Sianida',
+                    bondType: 'Ikatan Kovalen Campuran',
+                    prompt: 'Hubungkan H (valensi 1) ke C (valensi 4) membentuk tunggal, dan C ke N (valensi 5) membentuk rangkap tiga.',
+                    benefit: 'Bahan kimia penting dalam sintesis asam amino buatan dan proses flotasi emas pertambangan.',
+                    theory: '💡 <strong>Asam Sianida:</strong> Memiliki 1 ikatan tunggal H-C dan 1 ikatan rangkap tiga C≡N.',
+                    atoms: [
+                        { id: 'A', name: 'H', x: 18, y: 50, valency: 1, electrons: [{ id: 'e1', angle: 0 }] },
+                        { id: 'B', name: 'C', x: 50, y: 50, valency: 4, electrons: [
+                            { id: 'e2', angle: 180 },
+                            { id: 'e3', angle: 30 }, { id: 'e4', angle: 0 }, { id: 'e5', angle: -30 }
+                        ] },
+                        { id: 'C', name: 'N', x: 82, y: 50, valency: 5, electrons: [
+                            { id: 'e6', angle: 150 }, { id: 'e7', angle: 180 }, { id: 'e8', angle: -150 },
+                            { id: 'e9', angle: 0 }, { id: 'e10', angle: 0 }
+                        ] }
+                    ],
+                    targetPairs: [['A-e1', 'B-e2'], ['B-e3', 'C-e6'], ['B-e4', 'C-e7'], ['B-e5', 'C-e8']]
+                },
+                {
+                    id: 'so2',
+                    formula: 'SO₂',
+                    fullName: 'Sulfur Dioksida',
+                    bondType: 'Kovalen Rangkap & Koordinasi',
+                    prompt: 'Hubungkan S (valensi 6) dengan satu O (valensi 6) rangkap dua, dan S dengan O lainnya (koordinasi / 2 elektron penuh dari S).',
+                    benefit: 'Zat pengawet buah kering (menghambat pertumbuhan jamur) dan zat pemutif serat kertas.',
+                    theory: '💡 <strong>Sulfur Dioksida:</strong> Memiliki hibridisasi tekuk dengan satu ikatan rangkap dan satu koordinasi.',
+                    atoms: [
+                        { id: 'A', name: 'O', x: 18, y: 50, valency: 6, electrons: [
+                            { id: 'e1', angle: 30 }, { id: 'e2', angle: -30 },
+                            { id: 'e3', angle: 120 }, { id: 'e4', angle: 120 }, { id: 'e5', angle: 240 }, { id: 'e6', angle: 240 }
+                        ] },
+                        { id: 'B', name: 'S', x: 50, y: 50, valency: 6, electrons: [
+                            { id: 'e7', angle: 150 }, { id: 'e8', angle: -150 },
+                            { id: 'e9', angle: 30 }, { id: 'e10', angle: -30 },
+                            { id: 'e11', angle: 270 }, { id: 'e12', angle: 270 }
+                        ] },
+                        { id: 'C', name: 'O', x: 82, y: 50, valency: 6, electrons: [
+                            { id: 'e13', angle: 150 }, { id: 'e14', angle: -150 },
+                            { id: 'e15', angle: 0 }, { id: 'e16', angle: 90 }, { id: 'e17', angle: 90 }, { id: 'e18', angle: 270 }
+                        ] }
+                    ],
+                    targetPairs: [['A-e1', 'B-e7'], ['A-e2', 'B-e8'], ['B-e9', 'C-e13'], ['B-e10', 'C-e14']]
+                },
+                {
+                    id: 'co',
+                    formula: 'CO',
+                    fullName: 'Karbon Monoksida',
+                    bondType: 'Ikatan Kovalen Rangkap Tiga',
+                    prompt: 'Hubungkan C (valensi 4) dan O (valensi 6) dengan 3 pasang elektron (satu pasang berasal dari koordinasi Oksigen).',
+                    benefit: 'Reduktor murni dalam ekstraksi bijih besi menjadi besi murni pada tanur tiup industri baja.',
+                    theory: '💡 <strong>Karbon Monoksida:</strong> Gas tidak berbau, memiliki ikatan rangkap tiga (satu bersifat koordinasi).',
+                    atoms: [
+                        { id: 'A', name: 'C', x: 25, y: 50, valency: 4, electrons: [
+                            { id: 'e1', angle: 30 }, { id: 'e2', angle: 0 }, { id: 'e3', angle: -30 },
+                            { id: 'e4', angle: 180 }
+                        ] },
+                        { id: 'B', name: 'O', x: 75, y: 50, valency: 6, electrons: [
+                            { id: 'e5', angle: 150 }, { id: 'e6', angle: 180 }, { id: 'e7', angle: -150 },
+                            { id: 'e8', angle: 0 }, { id: 'e9', angle: 90 }, { id: 'e10', angle: 270 }
+                        ] }
+                    ],
+                    targetPairs: [['A-e1', 'B-e5'], ['A-e2', 'B-e6'], ['A-e3', 'B-e7']]
+                }
+            ],
+            sulit: [
+                {
+                    id: 'n2',
+                    formula: 'N₂',
+                    fullName: 'Gas Nitrogen',
+                    bondType: 'Ikatan Kovalen Rangkap Tiga',
+                    prompt: 'Hubungkan dua atom Nitrogen (N, valensi 5) yang masing-masing memiliki 5 elektron valensi untuk membentuk 3 pasang ikatan bersama.',
+                    benefit: 'Pengisi ban kendaraan bermotor agar tekanan lebih stabil serta zat pendingin kriogenik dalam bentuk cair.',
+                    theory: '💡 <strong>Nitrogen:</strong> Memiliki ikatan rangkap tiga yang luar biasa kuat dan sulit diputus secara kimiawi biasa.',
+                    atoms: [
+                        { id: 'A', name: 'N', x: 25, y: 50, valency: 5, electrons: [
+                            { id: 'e1', angle: 45 }, { id: 'e2', angle: 0 }, { id: 'e3', angle: -45 },
+                            { id: 'e4', angle: 180 }, { id: 'e5', angle: 180 }
+                        ] },
+                        { id: 'B', name: 'N', x: 75, y: 50, valency: 5, electrons: [
+                            { id: 'e6', angle: 135 }, { id: 'e7', angle: 180 }, { id: 'e8', angle: -135 },
+                            { id: 'e9', angle: 0 }, { id: 'e10', angle: 0 }
+                        ] }
+                    ],
+                    targetPairs: [['A-e1', 'B-e6'], ['A-e2', 'B-e7'], ['A-e3', 'B-e8']]
+                },
+                {
+                    id: 'nh3-bf3',
+                    formula: 'NH₃→BF₃',
+                    fullName: 'Adisi Amonia-Boron Trifluorida',
+                    bondType: 'Ikatan Kovalen Koordinasi',
+                    prompt: 'Hubungkan sisa Pasangan Elektron Bebas (PEB) dari nitrogen pada NH₃ (valensi 5) kepada Boron (B, valensi 3) pada BF₃.',
+                    benefit: 'Contoh klasik pembentukan senyawa adisi asam-basa Lewis yang digunakan dalam riset sintesis kimia modern.',
+                    theory: '💡 <strong>Kovalen Koordinasi:</strong> Pasangan elektron yang dipakai bersama hanya berasal dari satu atom penyumbang saja (dalam kasus ini N dari NH₃ menyumbang ke B).',
+                    atoms: [
+                        { id: 'A', name: 'NH₃ (N)', x: 30, y: 50, valency: 5, electrons: [
+                            { id: 'e1', angle: 0 },
+                            { id: 'e2', angle: -45 },
+                            { id: 'e3', angle: 90 }, { id: 'e4', angle: 180 }, { id: 'e5', angle: 270 }
+                        ] },
+                        { id: 'B', name: 'BF₃ (B)', x: 70, y: 50, valency: 3, electrons: [
+                            { id: 'e6', angle: 180 },
+                            { id: 'e7', angle: 135 },
+                            { id: 'e8', angle: 90 }
+                        ] }
+                    ],
+                    targetPairs: [['A-e1', 'B-e6'], ['A-e2', 'B-e7']]
+                },
+                {
+                    id: 'o3',
+                    formula: 'O₃',
+                    fullName: 'Gas Ozon',
+                    bondType: 'Kovalen Koordinasi & Rangkap',
+                    prompt: 'Hubungkan O tengah (valensi 6) dengan O kiri (rangkap dua) dan O tengah dengan O kanan (koordinasi tunggal).',
+                    benefit: 'Melindungi seluruh makhluk hidup di permukaan bumi dari radiasi ultraviolet sinar matahari berbahaya.',
+                    theory: '💡 <strong>Ozon:</strong> Alotrop oksigen tidak stabil dengan delokalisasi elektron resonansi.',
+                    atoms: [
+                        { id: 'A', name: 'O', x: 18, y: 50, valency: 6, electrons: [
+                            { id: 'e1', angle: 30 }, { id: 'e2', angle: -30 },
+                            { id: 'e3', angle: 120 }, { id: 'e4', angle: 120 }, { id: 'e5', angle: 240 }, { id: 'e6', angle: 240 }
+                        ] },
+                        { id: 'B', name: 'O', x: 50, y: 50, valency: 6, electrons: [
+                            { id: 'e7', angle: 150 }, { id: 'e8', angle: -150 },
+                            { id: 'e9', angle: 0 },
+                            { id: 'e10', angle: 90 }, { id: 'e11', angle: 90 }, { id: 'e12', angle: 270 }
+                        ] },
+                        { id: 'C', name: 'O', x: 82, y: 50, valency: 6, electrons: [
+                            { id: 'e13', angle: 180 },
+                            { id: 'e14', angle: 90 }, { id: 'e15', angle: 90 }, { id: 'e16', angle: 0 }, { id: 'e17', angle: 0 }, { id: 'e18', angle: 270 }
+                        ] }
+                    ],
+                    targetPairs: [['A-e1', 'B-e7'], ['A-e2', 'B-e8'], ['B-e9', 'C-e13']]
+                },
+                {
+                    id: 'nh4',
+                    formula: 'NH₄⁺',
+                    fullName: 'Ion Amonium',
+                    bondType: 'Ikatan Kovalen Koordinasi',
+                    prompt: 'Hubungkan sisa sepasang elektron N dari NH₃ (valensi 5) kepada ion H⁺ (valensi 0) yang tidak memiliki elektron.',
+                    benefit: 'Kation penyusun pupuk amonium sulfat (ZA) yang sangat dibutuhkan untuk menyuburkan tanah pertanian.',
+                    theory: '💡 <strong>Ion Amonium:</strong> Hasil reaksi NH₃ dengan H⁺ di mana ikatan keempat adalah koordinasi penuh dari N.',
+                    atoms: [
+                        { id: 'A', name: 'NH₃ (N)', x: 35, y: 50, valency: 5, electrons: [
+                            { id: 'e1', angle: 0 }, { id: 'e2', angle: -30 },
+                            { id: 'e3', angle: 90 }, { id: 'e4', angle: 180 }, { id: 'e5', angle: 270 }
+                        ] },
+                        { id: 'B', name: 'H⁺', x: 70, y: 50, valency: 0, electrons: [] }
+                    ],
+                    targetPairs: [['A-e1', 'A-e2']]
+                },
+                {
+                    id: 'h3o',
+                    formula: 'H₃O⁺',
+                    fullName: 'Ion Hidronium',
+                    bondType: 'Ikatan Kovalen Koordinasi',
+                    prompt: 'Hubungkan salah satu pasangan elektron bebas Oksigen dari Air (O, valensi 6) ke ion Hidrogen (H⁺, valensi 0).',
+                    benefit: 'Indikator keasaman nyata dalam seluruh larutan berbasis air di laboratorium kimia.',
+                    theory: '💡 <strong>Hidronium:</strong> Terbentuk sewaktu asam melarut di air; proton H⁺ terikat koordinasi ke PEB Oksigen.',
+                    atoms: [
+                        { id: 'A', name: 'H₂O (O)', x: 35, y: 50, valency: 6, electrons: [
+                            { id: 'e1', angle: 0 }, { id: 'e2', angle: -30 },
+                            { id: 'e3', angle: 180 }, { id: 'e4', angle: 90 }, { id: 'e5', angle: 90 }, { id: 'e6', angle: 270 }
+                        ] },
+                        { id: 'B', name: 'H⁺', x: 70, y: 50, valency: 0, electrons: [] }
+                    ],
+                    targetPairs: [['A-e1', 'A-e2']]
+                },
+                {
+                    id: 'so3',
+                    formula: 'SO₃',
+                    fullName: 'Sulfur Trioksida',
+                    bondType: 'Rangkap & Dua Koordinasi',
+                    prompt: 'Hubungkan S tengah (valensi 6) ke O kiri (valensi 6) rangkap dua, dan sisa 2 pasang elektron S ke O atas & bawah (koordinasi).',
+                    benefit: 'Gas prekursor utama pembuatan asam sulfat pekat industri kimia melalui proses kontak.',
+                    theory: '💡 <strong>Sulfur Trioksida:</strong> Memiliki 1 ikatan kovalen rangkap dua dan 2 ikatan kovalen koordinasi.',
+                    atoms: [
+                        { id: 'A', name: 'O (Kiri)', x: 18, y: 50, valency: 6, electrons: [
+                            { id: 'e1', angle: 20 }, { id: 'e2', angle: -20 },
+                            { id: 'e3', angle: 120 }, { id: 'e4', angle: 120 }, { id: 'e5', angle: 240 }, { id: 'e6', angle: 240 }
+                        ] },
+                        { id: 'B', name: 'S (Tengah)', x: 50, y: 50, valency: 6, electrons: [
+                            { id: 'e7', angle: 160 }, { id: 'e8', angle: -160 },
+                            { id: 'e9', angle: 90 }, { id: 'e10', angle: 90 },
+                            { id: 'e11', angle: 270 }, { id: 'e12', angle: 270 }
+                        ] },
+                        { id: 'C', name: 'O (Atas)', x: 50, y: 15, valency: 6, electrons: [
+                            { id: 'e13', angle: 90 }, { id: 'e14', angle: 90 },
+                            { id: 'e15', angle: 0 }, { id: 'e16', angle: 180 }, { id: 'e17', angle: 180 }, { id: 'e18', angle: 0 }
+                        ] }
+                    ],
+                    targetPairs: [['A-e1', 'B-e7'], ['A-e2', 'B-e8'], ['B-e9', 'C-e13'], ['B-e10', 'C-e14']]
+                },
+                {
+                    id: 'hno3',
+                    formula: 'HNO₃',
+                    fullName: 'Asam Nitrat',
+                    bondType: 'Ikatan Kovalen Kompleks',
+                    prompt: 'Hubungkan N (valensi 5) ke satu O (valensi 6) membentuk rangkap dua, dan ke O koordinasi lainnya.',
+                    benefit: 'Bahan peledak amonium nitrat industri pertambangan, pupuk, serta proses metalurgi pemurnian emas.',
+                    theory: '💡 <strong>Asam Nitrat:</strong> Senyawa kompleks di mana atom Nitrogen mendonasikan sepasang elektron penuh ke satu atom Oksigen.',
+                    atoms: [
+                        { id: 'A', name: 'O (Rangkap)', x: 20, y: 35, valency: 6, electrons: [
+                            { id: 'e1', angle: 45 }, { id: 'e2', angle: 90 },
+                            { id: 'e3', angle: 180 }, { id: 'e4', angle: 180 }, { id: 'e5', angle: 270 }, { id: 'e6', angle: 270 }
+                        ] },
+                        { id: 'B', name: 'N', x: 50, y: 50, valency: 5, electrons: [
+                            { id: 'e7', angle: 225 }, { id: 'e8', angle: 270 },
+                            { id: 'e9', angle: 0 },
+                            { id: 'e10', angle: 135 }, { id: 'e11', angle: 135 }
+                        ] },
+                        { id: 'C', name: 'O (Koordinat)', x: 20, y: 75, valency: 6, electrons: [
+                            { id: 'e12', angle: -45 }, { id: 'e13', angle: -90 },
+                            { id: 'e14', angle: 0 }, { id: 'e15', angle: 180 }, { id: 'e16', angle: 180 }, { id: 'e17', angle: 270 }
+                        ] }
+                    ],
+                    targetPairs: [['A-e1', 'B-e7'], ['A-e2', 'B-e8'], ['B-e10', 'C-e12'], ['B-e11', 'C-e13']]
+                },
+                {
+                    id: 'bf4',
+                    formula: 'BF₄⁻',
+                    fullName: 'Ion Tetrafluoroborat',
+                    bondType: 'Kovalen & Koordinasi',
+                    prompt: 'Hubungkan sisa muatan F⁻ (valensi 8, menyumbang 2 elektron koordinat) ke inti BF₃ boron yang defisit elektron.',
+                    benefit: 'Zat pembentuk garam ionik berdaya hantar tinggi untuk riset elektrokimia modern.',
+                    theory: '💡 <strong>Tetrafluoroborat:</strong> Koordinasi terjadi karena anion fluorida F⁻ mendonasikan penuh muatannya ke boron BF₃.',
+                    atoms: [
+                        { id: 'A', name: 'BF₃ (B)', x: 30, y: 50, valency: 3, electrons: [
+                            { id: 'e1', angle: 0 }, { id: 'e2', angle: -45 },
+                            { id: 'e3', angle: 90 }
+                        ] },
+                        { id: 'B', name: 'F⁻', x: 70, y: 50, valency: 8, electrons: [
+                            { id: 'e4', angle: 180 }, { id: 'e5', angle: 135 },
+                            { id: 'e6', angle: 90 }, { id: 'e7', angle: 270 },
+                            { id: 'e8', angle: 0 }, { id: 'e9', angle: 45 }, { id: 'e10', angle: 225 }, { id: 'e11', angle: 315 }
+                        ] }
+                    ],
+                    targetPairs: [['A-e1', 'B-e4'], ['A-e2', 'B-e5']]
+                },
+                {
+                    id: 'clo4',
+                    formula: 'ClO₄⁻',
+                    fullName: 'Ion Perklorat',
+                    bondType: 'Kompleks Koordinasi',
+                    prompt: 'Hubungkan Klorin (Cl, valensi 7) tengah ke Oksigen (valensi 6) melalui ikatan kovalen koordinat.',
+                    benefit: 'Zat oksidator bahan bakar padat pendorong roket antariksa modern.',
+                    theory: '💡 <strong>Perklorat:</strong> Cl menyumbang sepasang elektron penuh ke tiga atom Oksigen netral.',
+                    atoms: [
+                        { id: 'A', name: 'O', x: 18, y: 50, valency: 6, electrons: [
+                            { id: 'e1', angle: 0 }, { id: 'e2', angle: 90 },
+                            { id: 'e3', angle: 180 }, { id: 'e4', angle: 180 }, { id: 'e5', angle: 270 }, { id: 'e6', angle: 270 }
+                        ] },
+                        { id: 'B', name: 'Cl (Tengah)', x: 50, y: 50, valency: 7, electrons: [
+                            { id: 'e7', angle: 180 }, { id: 'e8', angle: 90 },
+                            { id: 'e9', angle: 0 }, { id: 'e10', angle: 270 },
+                            { id: 'e11', angle: 135 }, { id: 'e12', angle: 45 }, { id: 'e13', angle: 225 }
+                        ] }
+                    ],
+                    targetPairs: [['A-e1', 'B-e7'], ['A-e2', 'B-e11']]
+                },
+                {
+                    id: 'so4',
+                    formula: 'SO₄²⁻',
+                    fullName: 'Ion Sulfat',
+                    bondType: 'Campuran Kovalen Koordinasi',
+                    prompt: 'Hubungkan S tengah (valensi 6) ke Oksigen (valensi 6) polar dan sisanya koordinasi.',
+                    benefit: 'Penyusun utama garam gips konstruksi bangunan dan garam epsom untuk terapi mandi relaksasi.',
+                    theory: '💡 <strong>Sulfat:</strong> Struktur tetrahedral di mana Sulfur berkoordinasi dengan atom Oksigen netral.',
+                    atoms: [
+                        { id: 'A', name: 'O', x: 20, y: 50, valency: 6, electrons: [
+                            { id: 'e1', angle: 0 }, { id: 'e2', angle: 90 },
+                            { id: 'e3', angle: 180 }, { id: 'e4', angle: 180 }, { id: 'e5', angle: 270 }, { id: 'e6', angle: 270 }
+                        ] },
+                        { id: 'B', name: 'S (Tengah)', x: 50, y: 50, valency: 6, electrons: [
+                            { id: 'e7', angle: 180 }, { id: 'e8', angle: 90 },
+                            { id: 'e9', angle: 0 }, { id: 'e10', angle: 270 },
+                            { id: 'e11', angle: 135 }, { id: 'e12', angle: 45 }
+                        ] }
+                    ],
+                    targetPairs: [['A-e1', 'B-e7'], ['A-e2', 'B-e11']]
+                }
+            ]
+        };
+
+        // --- STATE GAME ---
+        let playerName = "";
+        let playerClass = "";
+        let currentLevel = "mudah";
+        let currentPuzzleIndex = 0;
+        let selectedElectrons = [];
+        let activeConnections = []; 
+        let score = 0;
+        let totalScore = 0;
+        let isPaused = false;
+        let isMusicPlaying = false;
+        let showingSolution = false;
+        const bgMusic = document.getElementById('bg-music');
+
+        // --- ANIMASI BACKGROUND KIMIA DINAMIS ---
+        function generateBgAnimations() {
+            const container = document.getElementById('bg-animation-container');
+            container.innerHTML = '';
+            
+            const icons = ['fa-atom', 'fa-vial', 'fa-flask', 'fa-dna', 'fa-circle-nodes'];
+            const colors = ['text-sky-500', 'text-indigo-500', 'text-purple-500', 'text-emerald-500', 'text-teal-500'];
+            
+            for (let i = 0; i < 15; i++) {
+                const icon = icons[Math.floor(Math.random() * icons.length)];
+                const color = colors[Math.floor(Math.random() * colors.length)];
+                const size = Math.floor(Math.random() * 40) + 20;
+                const top = Math.random() * 100;
+                const left = Math.random() * 100;
+                const delay = Math.random() * 10;
+                const duration = Math.random() * 15 + 10;
+
+                const element = document.createElement('div');
+                element.className = `floating-element ${color}`;
+                element.style.top = `${top}%`;
+                element.style.left = `${left}%`;
+                element.style.fontSize = `${size}px`;
+                element.style.animationDelay = `${delay}s`;
+                element.style.animationDuration = `${duration}s`;
+                element.innerHTML = `<i class="fa-solid ${icon}"></i>`;
+                
+                container.appendChild(element);
+            }
+        }
+
+        // --- LOGIN & KLASIFIKASI ---
+        function selectClass(className) {
+            document.querySelectorAll('.btn-class').forEach(btn => {
+                btn.classList.remove('bg-sky-500', 'text-white', 'border-sky-500');
+                btn.classList.add('bg-slate-950', 'text-slate-400', 'border-slate-800');
+            });
+            const selectedBtn = document.getElementById(`btn-class-${className}`);
+            selectedBtn.classList.remove('bg-slate-950', 'text-slate-400', 'border-slate-800');
+            selectedBtn.classList.add('bg-gradient-to-r', 'from-sky-500', 'to-indigo-600', 'text-white', 'border-sky-500');
+            
+            document.getElementById('selected-class').value = className;
+            playerClass = className;
+        }
+
+        function handleLogin(event) {
+            event.preventDefault();
+            const nameInput = document.getElementById('input-name').value.trim();
+            const classInput = document.getElementById('selected-class').value;
+
+            if (!nameInput) {
+                showSimpleAlert("Silakan masukkan nama Anda!", "warning");
+                return;
+            }
+            if (!classInput) {
+                showSimpleAlert("Silakan pilih kelas Anda!", "warning");
+                return;
+            }
+
+            playerName = nameInput;
+            playerClass = classInput;
+
+            // Update Badge Info
+            document.getElementById('badge-name').innerText = playerName;
+            document.getElementById('badge-class').innerText = `Kelas ${playerClass}`;
+            document.getElementById('user-info-badge').classList.remove('hidden');
+            
+            // Set asisten lab di panel game
+            document.getElementById('panel-user-name').innerText = playerName;
+            document.getElementById('panel-user-class').innerText = `Kelas ${playerClass}`;
+
+            // Pindah Layar ke Level Selection
+            switchScreen('screen-login', 'screen-levels');
+            
+            // Tampilkan tombol navigasi atas
+            document.getElementById('global-btn-home').classList.remove('hidden');
+            
+            // Play music jika diizinkan browser
+            tryToPlayMusic();
+        }
+
+        // --- AUDIO / MUSIK BACKGROUND ---
+        function tryToPlayMusic() {
+            bgMusic.volume = 0.3;
+            bgMusic.play().then(() => {
+                isMusicPlaying = true;
+                updateMusicIcon();
+            }).catch(err => {
+                console.log("Autoplay dicegah oleh browser, menunggu interaksi pengguna.");
+            });
+        }
+
+        function toggleMusic() {
+            if (isMusicPlaying) {
+                bgMusic.pause();
+                isMusicPlaying = false;
+            } else {
+                bgMusic.volume = 0.3;
+                bgMusic.play();
+                isMusicPlaying = true;
+            }
+            updateMusicIcon();
+        }
+
+        function updateMusicIcon() {
+            const icon = document.getElementById('music-icon');
+            if (isMusicPlaying) {
+                icon.className = "fa-solid fa-volume-high text-emerald-400";
+            } else {
+                icon.className = "fa-solid fa-volume-xmark text-slate-400";
+            }
+        }
+
+        // --- ALUR LEVEL ---
+        function startLevel(levelKey) {
+            currentLevel = levelKey;
+            currentPuzzleIndex = 0;
+            score = 0;
+            totalScore = 0;
+            activeConnections = [];
+            selectedElectrons = [];
+            showingSolution = false;
+            
+            // update UI Game info
+            document.getElementById('game-difficulty-badge').innerText = levelKey.toUpperCase();
+            if (levelKey === 'mudah') {
+                document.getElementById('game-difficulty-badge').className = "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider";
+            } else if (levelKey === 'sedang') {
+                document.getElementById('game-difficulty-badge').className = "bg-sky-500/20 text-sky-300 border border-sky-500/30 text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider";
+            } else {
+                document.getElementById('game-difficulty-badge').className = "bg-purple-500/20 text-purple-300 border border-purple-500/30 text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider";
+            }
+
+            document.getElementById('current-score').innerText = `0 XP`;
+            document.getElementById('total-score-display').innerText = `0 XP`;
+            
+            // Tampilkan tombol pause dan home di layout atas game
+            document.getElementById('global-btn-home').classList.remove('hidden');
+            document.getElementById('global-btn-pause').classList.remove('hidden');
+
+            switchScreen('screen-levels', 'screen-gameplay');
+            loadPuzzle();
+        }
+
+        function loadPuzzle() {
+            const puzzles = gamePuzzles[currentLevel];
+            const puzzle = puzzles[currentPuzzleIndex];
+
+            // Reset status & interaksi
+            activeConnections = [];
+            selectedElectrons = [];
+            showingSolution = false;
+            document.getElementById('compound-info-box').classList.add('hidden');
+            document.getElementById('btn-reset-bond').style.display = 'inline-block';
+            document.getElementById('btn-submit-bond').style.display = 'inline-block';
+
+            // Set UI Misi
+            document.getElementById('mission-progress').innerText = `${currentPuzzleIndex + 1}/${puzzles.length}`;
+            document.getElementById('question-prompt').innerText = puzzle.prompt;
+            document.getElementById('formula-hint').innerText = `Target Senyawa: ${puzzle.formula}`;
+            
+            // Set teori pemandu di panel samping
+            document.getElementById('lewis-theory-box').innerHTML = puzzle.theory;
+
+            // Generate atom dan titik lewis di workspace
+            generateLewisWorkspace(puzzle);
+        }
+
+        // --- VISUALISASI TITIK LEWIS DI WORKSPACE ---
+        function generateLewisWorkspace(puzzle) {
+            const workspace = document.getElementById('lewis-workspace');
+            workspace.innerHTML = '';
+
+            // Buat canvas SVG di background workspace untuk menggambar garis ikatan kimia kovalen
+            const svgCanvas = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+            svgCanvas.id = "connection-lines";
+            svgCanvas.setAttribute("class", "absolute inset-0 w-full h-full pointer-events-none z-10");
+            workspace.appendChild(svgCanvas);
+
+            puzzle.atoms.forEach(atom => {
+                // Elemen wadah Atom
+                const atomEl = document.createElement('div');
+                atomEl.id = `atom-${atom.id}`;
+                atomEl.className = "absolute flex items-center justify-center w-20 h-20 bg-slate-900 border-4 border-slate-700 rounded-full z-20 cursor-default select-none group transition-all duration-300 hover:border-indigo-500 shadow-lg";
+                atomEl.style.left = `${atom.x}%`;
+                atomEl.style.top = `${atom.y}%`;
+                atomEl.style.transform = "translate(-50%, -50%)";
+
+                // Simbol Atom Tengah
+                const symbol = document.createElement('span');
+                symbol.className = "text-xl font-game text-white group-hover:scale-110 transition duration-200 text-center px-1";
+                symbol.innerText = atom.name;
+                atomEl.appendChild(symbol);
+
+                // Taruh elektron di sekitar inti atom berdasarkan sudut (angle)
+                atom.electrons.forEach(electron => {
+                    const radius = 48; // jarak elektron dari pusat atom (pixel)
+                    const angleRad = (electron.angle * Math.PI) / 180;
+                    
+                    const offsetX = Math.cos(angleRad) * radius;
+                    const offsetY = Math.sin(angleRad) * radius;
+
+                    // Elemen Elektron Valensi
+                    const electronEl = document.createElement('button');
+                    electronEl.id = `electron-${atom.id}-${electron.id}`;
+                    electronEl.className = "absolute w-4.5 h-4.5 bg-sky-400 hover:bg-yellow-400 rounded-full z-30 transition-all duration-200 electron-glow flex items-center justify-center transform hover:scale-125 focus:outline-none";
+                    electronEl.style.left = `calc(50% + ${offsetX}px)`;
+                    electronEl.style.top = `calc(50% + ${offsetY}px)`;
+                    electronEl.style.transform = "translate(-50%, -50%)";
+                    
+                    // Detail elektron kecil
+                    const core = document.createElement('span');
+                    core.className = "w-1.5 h-1.5 bg-white rounded-full";
+                    electronEl.appendChild(core);
+
+                    // Aksi Klik Elektron untuk berikatan (nonaktifkan jika sedang menampilkan kunci jawaban)
+                    electronEl.onclick = () => {
+                        if (showingSolution) return;
+                        selectElectron(atom.id, electron.id, electronEl);
+                    };
+
+                    atomEl.appendChild(electronEl);
+                });
+
+                workspace.appendChild(atomEl);
+            });
+        }
+
+        // --- SISTEM SELEKSI ELEKTRON UNTUK IKATAN ---
+        function selectElectron(atomId, electronId, element) {
+            const electronFullId = `${atomId}-${electronId}`;
+
+            // Cek apakah elektron sudah ada di koneksi yang aktif
+            const isAlreadyConnected = activeConnections.some(pair => pair.includes(electronFullId));
+            if (isAlreadyConnected) {
+                // Putuskan hubungan tersebut
+                activeConnections = activeConnections.filter(pair => !pair.includes(electronFullId));
+                element.classList.remove('bg-purple-500', 'electron-shared-glow');
+                element.classList.add('bg-sky-400', 'electron-glow');
+                drawConnections();
+                return;
+            }
+
+            // Jika sudah dipilih sebelumnya, batalkan pilihan
+            const index = selectedElectrons.indexOf(electronFullId);
+            if (index > -1) {
+                selectedElectrons.splice(index, 1);
+                element.classList.remove('ring-4', 'ring-yellow-400', 'scale-125');
+            } else {
+                // Pilih elektron ini
+                if (selectedElectrons.length < 2) {
+                    selectedElectrons.push(electronFullId);
+                    element.classList.add('ring-4', 'ring-yellow-400', 'scale-125');
+                }
+
+                // Jika sudah terpilih 2 elektron, buat hubungan ikatan kovalen
+                if (selectedElectrons.length === 2) {
+                    const [el1, el2] = selectedElectrons;
+                    const atom1 = el1.split('-')[0];
+                    const atom2 = el2.split('-')[0];
+
+                    if (atom1 === atom2) {
+                        showSimpleAlert("Kamu tidak bisa memasangkan elektron dari atom yang sama! Pasangan elektron ikatan (PEI) kovalen membutuhkan elektron dari dua atom yang berbeda.", "info");
+                        // Reset pilihan ring
+                        document.getElementById(`electron-${el1}`).classList.remove('ring-4', 'ring-yellow-400', 'scale-125');
+                        document.getElementById(`electron-${el2}`).classList.remove('ring-4', 'ring-yellow-400', 'scale-125');
+                    } else {
+                        // Daftarkan koneksi baru
+                        activeConnections.push([el1, el2]);
+                        
+                        // Ubah gaya visual elektron yang berpasangan
+                        const element1 = document.getElementById(`electron-${el1}`);
+                        const element2 = document.getElementById(`electron-${el2}`);
+                        
+                        element1.classList.remove('bg-sky-400', 'electron-glow', 'ring-4', 'ring-yellow-400', 'scale-125');
+                        element1.classList.add('bg-purple-500', 'electron-shared-glow');
+
+                        element2.classList.remove('bg-sky-400', 'electron-glow', 'ring-4', 'ring-yellow-400', 'scale-125');
+                        element2.classList.add('bg-purple-500', 'electron-shared-glow');
+
+                        // Gambar garis ikatan kimia
+                        drawConnections();
+                    }
+                    selectedElectrons = [];
+                }
+            }
+        }
+
+        // --- MENGGAMBAR GARIS HUBUNGAN IKATAN KIMIA (SVG) ---
+        // isSolution: jika true, tampilkan proyeksi jawaban yang benar dengan warna hijau emerald
+        function drawConnections(isSolution = false) {
+            const svg = document.getElementById('connection-lines');
+            if (!svg) return;
+
+            // Bersihkan garis-garis lama
+            svg.innerHTML = '';
+
+            const workspace = document.getElementById('lewis-workspace');
+            const wsRect = workspace.getBoundingClientRect();
+
+            // Set warna garis ikatan kovalen
+            const strokeColor = isSolution ? "#10b981" : "#a855f7"; // Hijau Emerald vs Ungu
+            const glowColor = isSolution ? "#34d399" : "#c084fc";
+
+            activeConnections.forEach(pair => {
+                const el1 = document.getElementById(`electron-${pair[0]}`);
+                const el2 = document.getElementById(`electron-${pair[1]}`);
+
+                if (el1 && el2) {
+                    const rect1 = el1.getBoundingClientRect();
+                    const rect2 = el2.getBoundingClientRect();
+
+                    // Hitung koordinat relatif terhadap workspace
+                    const x1 = rect1.left - wsRect.left + rect1.width / 2;
+                    const y1 = rect1.top - wsRect.top + rect1.height / 2;
+                    const x2 = rect2.left - wsRect.left + rect2.width / 2;
+                    const y2 = rect2.top - wsRect.top + rect2.height / 2;
+
+                    // Buat garis ikatan SVG
+                    const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                    line.setAttribute("x1", x1);
+                    line.setAttribute("y1", y1);
+                    line.setAttribute("x2", x2);
+                    line.setAttribute("y2", y2);
+                    line.setAttribute("stroke", strokeColor);
+                    line.setAttribute("stroke-width", "4");
+                    line.setAttribute("stroke-dasharray", isSolution ? "6,4" : "none"); // Garis putus-putus untuk visualisasi kunci jawaban
+                    line.setAttribute("class", "animate-pulse");
+                    svg.appendChild(line);
+
+                    // Buat efek glow di sekeliling garis ikatan kovalen
+                    const lineGlow = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                    lineGlow.setAttribute("x1", x1);
+                    lineGlow.setAttribute("y1", y1);
+                    lineGlow.setAttribute("x2", x2);
+                    lineGlow.setAttribute("y2", y2);
+                    lineGlow.setAttribute("stroke", glowColor);
+                    lineGlow.setAttribute("stroke-width", "10");
+                    lineGlow.setAttribute("opacity", "0.3");
+                    svg.appendChild(lineGlow);
+                }
+            });
+        }
+
+        // Ambil ukuran canvas baru jika terjadi resize agar koordinat garis tetap presisi
+        window.onresize = function() {
+            drawConnections(showingSolution);
+        };
+
+        // --- RESET CURRENT PUZZLE ---
+        function resetCurrentPuzzle() {
+            if (showingSolution) return; // Kunci jawaban tidak dapat direset saat pop up terbuka
+            activeConnections = [];
+            selectedElectrons = [];
+            loadPuzzle();
+        }
+
+        // --- VALIDASI REAKSI (SUBMIT ANSWER) ---
+        function submitAnswer() {
+            if (showingSolution) return;
+            const puzzles = gamePuzzles[currentLevel];
+            const puzzle = puzzles[currentPuzzleIndex];
+
+            // Cek kecocokan ikatan
+            const isCorrect = validateConnections(puzzle.targetPairs, activeConnections);
+
+            if (isCorrect) {
+                // Benar! Berikan poin penuh
+                score += 100;
+                totalScore += 100;
+                document.getElementById('current-score').innerText = `${score} XP`;
+                document.getElementById('total-score-display').innerText = `${totalScore} XP`;
+
+                // Tampilkan info senyawa di panel kanan secara interaktif
+                updateCompoundInfoPanel(puzzle);
+
+                // Tampilkan Pop Up Sukses dengan kegunaan senyawa
+                showReactionNotification(true, puzzle);
+            } else {
+                // Salah! Tampilkan visualisasi kunci jawaban yang benar, poin berkurang
+                score += 20; 
+                totalScore += 20;
+                document.getElementById('current-score').innerText = `${score} XP`;
+                document.getElementById('total-score-display').innerText = `${totalScore} XP`;
+
+                showingSolution = true;
+
+                // Sembunyikan tombol interaksi sementara kunci jawaban ditampilkan
+                document.getElementById('btn-reset-bond').style.display = 'none';
+                document.getElementById('btn-submit-bond').style.display = 'none';
+
+                // Terapkan koneksi solusi target otomatis di layar
+                activeConnections = JSON.parse(JSON.stringify(puzzle.targetPairs));
+                drawConnections(true); // Draw garis solusi (warna hijau emerald)
+
+                // Ubah kelas style elektron ke warna solusi
+                activeConnections.forEach(pair => {
+                    const el1 = document.getElementById(`electron-${pair[0]}`);
+                    const el2 = document.getElementById(`electron-${pair[1]}`);
+                    if (el1) {
+                        el1.className = "absolute w-4.5 h-4.5 bg-emerald-500 rounded-full z-30 transition-all duration-200 electron-solution-glow flex items-center justify-center transform scale-110";
+                    }
+                    if (el2) {
+                        el2.className = "absolute w-4.5 h-4.5 bg-emerald-500 rounded-full z-30 transition-all duration-200 electron-solution-glow flex items-center justify-center transform scale-110";
+                    }
+                });
+
+                // Tampilkan info senyawa di panel kanan secara interaktif
+                updateCompoundInfoPanel(puzzle);
+
+                // Tampilkan Pop Up dengan petunjuk struktur yang benar dan tombol lanjut langsung
+                showReactionNotification(false, puzzle);
+            }
+        }
+
+        // Memperbarui panel info di sisi kanan
+        function updateCompoundInfoPanel(puzzle) {
+            const infoBox = document.getElementById('compound-info-box');
+            document.getElementById('info-compound-name').innerText = puzzle.fullName;
+            document.getElementById('info-compound-formula').innerText = `Formula Kimia: ${puzzle.formula}`;
+            document.getElementById('info-bond-type').innerText = puzzle.bondType;
+            document.getElementById('info-compound-benefit').innerText = puzzle.benefit;
+            infoBox.classList.remove('hidden');
+        }
+
+        // Membandingkan pasangan koordinat yang dibuat user dengan solusi target
+        function validateConnections(targets, actives) {
+            if (targets.length !== actives.length) return false;
+
+            // Normalisasi daftar buatan user agar berurutan secara string untuk memudahkan komparasi
+            const normalizedActives = actives.map(pair => {
+                const arr = [...pair];
+                arr.sort();
+                return arr.join('<>');
+            });
+
+            // Normalisasi daftar solusi
+            const normalizedTargets = targets.map(pair => {
+                const arr = [...pair];
+                arr.sort();
+                return arr.join('<>');
+            });
+
+            // Cek apakah setiap solusi target ada di daftar koneksi user
+            return normalizedTargets.every(target => normalizedActives.includes(target));
+        }
+
+        // --- POP-UP REAKSI & NOTIFIKASI ---
+        function showReactionNotification(isSuccess, puzzle) {
+            const modal = document.getElementById('modal-notif');
+            const card = document.getElementById('notif-card');
+            const iconContainer = document.getElementById('notif-icon-container');
+            const icon = document.getElementById('notif-icon');
+            const title = document.getElementById('notif-title');
+            const message = document.getElementById('notif-message');
+            const detailsBox = document.getElementById('notif-compound-details');
+            const actionBtn = document.getElementById('notif-action-btn');
+
+            detailsBox.classList.remove('hidden');
+            
+            if (isSuccess) {
+                // Gaya Sukses
+                card.className = "bg-slate-900 border-2 border-emerald-500/50 p-6 rounded-2xl max-w-md w-full text-center flex flex-col gap-4 shadow-2xl shadow-emerald-500/10";
+                iconContainer.className = "w-14 h-14 bg-emerald-500/10 rounded-full flex items-center justify-center mx-auto border border-emerald-500/20";
+                icon.className = "fa-solid fa-flask-vial text-3xl text-emerald-400";
+                title.innerText = "Reaksi Kimia Berhasil!";
+                title.className = "text-xl font-game text-emerald-400";
+                message.innerHTML = `Luar biasa! Penggabungan elektron kovalen stabil berhasil membentuk senyawa <strong>${puzzle.fullName} (${puzzle.formula})</strong>. <span class="text-amber-400 font-bold">+100 XP diperoleh!</span>`;
+                
+                document.getElementById('notif-comp-name').innerText = `${puzzle.fullName} (${puzzle.formula})`;
+                document.getElementById('notif-comp-benefit').innerText = `Manfaat Kehidupan: ${puzzle.benefit}`;
+                
+                actionBtn.innerText = "Lanjutkan Eksperimen";
+                actionBtn.className = "w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl transition duration-200";
+            } else {
+                // Gaya Salah - Klik Lanjut untuk beralih ke soal berikutnya
+                card.className = "bg-slate-900 border-2 border-amber-500/50 p-6 rounded-2xl max-w-md w-full text-center flex flex-col gap-4 shadow-2xl shadow-amber-500/10";
+                iconContainer.className = "w-14 h-14 bg-amber-500/10 rounded-full flex items-center justify-center mx-auto border border-amber-500/20";
+                icon.className = "fa-solid fa-circle-info text-3xl text-emerald-400 animate-bounce";
+                title.innerText = "Mari Pelajari Kuncinya!";
+                title.className = "text-xl font-game text-emerald-400";
+                message.innerHTML = `Ikatan kovalen yang kamu rancang belum stabil. Kami telah memproyeksikan <strong class="text-emerald-400">struktur jawaban yang benar (garis hijau putus-putus)</strong> di layar agar kamu dapat memahaminya! <span class="text-slate-400 font-semibold">+20 XP diperoleh.</span>`;
+                
+                document.getElementById('notif-comp-name').innerText = `Solusi Stabil: ${puzzle.fullName} (${puzzle.formula})`;
+                document.getElementById('notif-comp-benefit').innerText = `Manfaat Kehidupan: ${puzzle.benefit}`;
+                
+                actionBtn.innerText = "Pahami & Lanjutkan Ke Soal Berikutnya";
+                actionBtn.className = "w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl transition duration-200";
+            }
+
+            modal.classList.remove('hidden');
+        }
+
+        function closeNotif() {
+            document.getElementById('modal-notif').classList.add('hidden');
+            
+            // Pindah ke soal berikutnya
+            const puzzles = gamePuzzles[currentLevel];
+            if (currentPuzzleIndex < puzzles.length - 1) {
+                currentPuzzleIndex++;
+                loadPuzzle();
+            } else {
+                // Selesai level, tampilkan ringkasan
+                showSummaryScreen();
+            }
+        }
+
+        // --- SCREEN SKOR AKHIR / LEVEL COMPLETED ---
+        function showSummaryScreen() {
+            document.getElementById('screen-gameplay').classList.add('hidden');
+            document.getElementById('global-btn-pause').classList.add('hidden'); // Sembunyikan pause di summary
+
+            document.getElementById('summary-name').innerText = playerName;
+            document.getElementById('summary-class').innerText = `Kelas ${playerClass}`;
+            document.getElementById('summary-level').innerText = currentLevel.toUpperCase();
+            document.getElementById('summary-score').innerText = `${score} XP`;
+
+            // Evaluasi Asisten Lab berdasarkan skor
+            let evalText = "";
+            const maxScore = gamePuzzles[currentLevel].length * 100;
+            const ratio = score / maxScore;
+
+            if (ratio === 1) {
+                evalText = "Sangat Sempurna! Kamu memahami cara kerja penggabungan elektron terluar (struktur titik Lewis) layaknya profesor kimia sejati.";
+            } else if (ratio >= 0.6) {
+                evalText = "Kerja bagus! Reaksi yang dibuat sebagian besar berjalan baik dan membentuk ikatan kovalen yang stabil.";
+            } else {
+                evalText = "Eksperimen yang menyenangkan! Jangan menyerah, kamu bisa mencoba level ini lagi untuk menyempurnakan struktur Lewis ikatan kovalenmu.";
+            }
+            document.getElementById('summary-evaluation-text').innerText = `Evaluasi Lab: ${evalText}`;
+
+            document.getElementById('screen-summary').classList.remove('hidden');
+        }
+
+        // --- SISTEM PAUSE & NAVIGASI LEVEL ---
+        function togglePause() {
+            // Hanya izinkan pause jika gameplay aktif
+            if (document.getElementById('screen-gameplay').classList.contains('hidden')) return;
+
+            isPaused = !isPaused;
+            const modal = document.getElementById('modal-pause');
+            const icon = document.getElementById('global-pause-icon');
+
+            if (isPaused) {
+                modal.classList.remove('hidden');
+                icon.className = "fa-solid fa-play text-emerald-400";
+                if (isMusicPlaying) bgMusic.pause();
+            } else {
+                modal.classList.add('hidden');
+                icon.className = "fa-solid fa-pause";
+                if (isMusicPlaying) bgMusic.play();
+            }
+        }
+
+        function goHome() {
+            // Sembunyikan layar permainan / modal jeda / ringkasan
+            document.getElementById('screen-gameplay').classList.add('hidden');
+            document.getElementById('screen-summary').classList.add('hidden');
+            document.getElementById('modal-pause').classList.add('hidden');
+            
+            // Sembunyikan tombol navigasi gameplay global
+            document.getElementById('global-btn-pause').classList.add('hidden');
+            isPaused = false;
+
+            // Set ikon kembali normal
+            document.getElementById('global-pause-icon').className = "fa-solid fa-pause";
+
+            // Tampilkan Layar Pemilihan Level
+            document.getElementById('screen-levels').classList.remove('hidden');
+            
+            if (isMusicPlaying) {
+                bgMusic.play();
+                updateMusicIcon();
+            }
+        }
+
+        function restartCurrentLevel() {
+            document.getElementById('screen-summary').classList.add('hidden');
+            startLevel(currentLevel);
+        }
+
+        // --- UTILITY SCRIPT ---
+        function switchScreen(fromId, toId) {
+            document.getElementById(fromId).classList.add('hidden');
+            document.getElementById(toId).classList.remove('hidden');
+        }
+
+        function showSimpleAlert(message, type = 'info') {
+            const alertModal = document.createElement('div');
+            alertModal.className = "fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-sm";
+            
+            let colorBorder = "border-sky-500/30";
+            let iconCode = "fa-circle-info text-sky-400";
+            if (type === 'warning') {
+                colorBorder = "border-amber-500/30";
+                iconCode = "fa-triangle-exclamation text-amber-400";
+            }
+
+            alertModal.innerHTML = `
+                <div class="bg-slate-900 border-2 ${colorBorder} p-6 rounded-2xl max-w-sm w-full text-center flex flex-col gap-4 shadow-2xl">
+                    <div class="w-12 h-12 bg-slate-800 rounded-full flex items-center justify-center mx-auto">
+                        <i class="fa-solid ${iconCode} text-2xl"></i>
+                    </div>
+                    <p class="text-slate-300 text-sm leading-relaxed">${message}</p>
+                    <button id="close-alert-btn" class="w-full bg-slate-800 hover:bg-slate-700 text-white font-bold py-2.5 rounded-xl transition duration-200">
+                        Mengerti
+                    </button>
+                </div>
+            `;
+            document.body.appendChild(alertModal);
+            
+            document.getElementById('close-alert-btn').onclick = function() {
+                alertModal.remove();
+            };
+        }
+
+        // Inisialisasi awal saat halaman selesai dimuat
+        window.onload = function () {
+            generateBgAnimations();
+        };
+    </script>
+</body>
+</html>
